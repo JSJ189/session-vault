@@ -1,0 +1,146 @@
+{
+	"id": "session-vault",
+	"name": "会话归档箱",
+	"nameEn": "Session Vault",
+	"version": "1.1.0",
+	"author": "JSJ189",
+	"license": "MIT",
+	"icon": "📦",
+	"iconSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"3\" width=\"20\" height=\"5\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/></svg>",
+	"description": "跨引擎会话归档箱：支持 Pi 与 agy/Claude/Codex/OpenCode/DSH 等全部引擎的无损压缩归档与一键恢复；完整保留文件内分支树与跨文件 fork 血缘；主对话与子代理分层联动并留存 subagent-runs 快照；内置 SQLite FTS5 全文搜索与 Agent 只读检索工具（archive_search / archive_read）；默认主动归档，可选开启防误删影子保护模式。归档实体独立存储，卸载插件不丢数据。",
+	"descriptionEn": "Cross-engine session archive vault for keel: lossless gzip archiving and one-click restore across Pi and all universal engines (agy/Claude/Codex/OpenCode/DSH); preserves in-file branch trees and fork lineage; separates main chats and subagents with linked subagent-runs snapshots; built-in SQLite FTS5 search and read-only agent tools (archive_search / archive_read); manual archiving by default with optional shadow delete-protection mode. Vault files persist independently across plugin uninstall.",
+	"apiVersion": 2,
+	"view": false,
+	"preload": true,
+	"alwaysOn": true,
+	"permissions": [
+		"ui",
+		"http",
+		"fs:read",
+		"fs:write",
+		"tools"
+	],
+	"settings": [
+		{
+			"key": "protectionMode",
+			"type": "select",
+			"label": "保护模式 (Protection mode)",
+			"default": "manual",
+			"options": [
+				{
+					"value": "manual",
+					"label": "仅主动归档（默认，零额外占用）",
+					"labelEn": "Manual archive only (default, zero overhead)"
+				},
+				{
+					"value": "shadow",
+					"label": "主动归档 + 防误删影子保护",
+					"labelEn": "Manual + Shadow delete protection (Trash)"
+				}
+			],
+			"hint": "主动模式下仅在您右键归档、批量整理或执行规则时归档；开启影子保护后，会用硬链接/轻量快照守护活跃会话，误点原生删除也能在回收站恢复。"
+		},
+		{
+			"key": "vaultDir",
+			"type": "text",
+			"label": "归档仓目录 (Vault directory)",
+			"default": "",
+			"hint": "归档实体存储目录（独立于 plugin-data，卸载插件不删除）。留空默认：<dataDir>/session-archives。"
+		},
+		{
+			"key": "sessionsDir",
+			"type": "text",
+			"label": "Pi 会话目录 (Pi sessions directory)",
+			"default": "",
+			"hint": "留空自动检测：$PI_CODING_AGENT_SESSION_DIR → $PI_CODING_AGENT_DIR/sessions → ~/.pi/agent/sessions。"
+		},
+		{
+			"key": "trashRetentionDays",
+			"type": "number",
+			"label": "回收站保留天数 (Trash retention days)",
+			"default": 30,
+			"hint": "防误删影子保护捕获的回收站会话保留天数（1–365，默认 30 天）。"
+		},
+		{
+			"key": "shadowMaxMb",
+			"type": "number",
+			"label": "回收站容量上限 MB (Trash max size MB)",
+			"default": 500,
+			"hint": "回收站占用上限（MB，默认 500）。超出后按最旧优先自动淘汰回收站条目，不影响主动归档箱。"
+		},
+		{
+			"key": "includeSubagentsByDefault",
+			"type": "boolean",
+			"label": "归档主对话时随附打包子代理 (Bundle linked subagents)",
+			"default": true,
+			"hint": "归档主对话时自动打包其关联的 subagent-runs 执行快照，并默认归档已结束的持久化子代理会话。"
+		},
+		{
+			"key": "enableAutoRules",
+			"type": "boolean",
+			"label": "启用定时自动规则巡检 (Enable scheduled rules)",
+			"default": false,
+			"hint": "默认关闭。开启后每小时按工作台中已启用的规则自动归档（运行中与置顶会话始终受保护）。"
+		}
+	],
+	"ui": {
+		"contextmenu.session": [
+			{
+				"id": "archive-session",
+				"label": "归档此会话",
+				"labelEn": "Archive session",
+				"icon": "📦",
+				"kind": "action",
+				"action": "session-vault:archive-one",
+				"order": 85,
+				"hint": "无损压缩移入会话归档箱（随时可搜索回看或一键恢复）",
+				"hintEn": "Compress and move into Session Archive (searchable and restorable anytime)"
+			}
+		],
+		"leftpanel.history.actions": [
+			{
+				"id": "open-archive-from-history",
+				"label": "归档箱",
+				"labelEn": "Archive",
+				"icon": "📦",
+				"kind": "action",
+				"action": "session-vault:open",
+				"order": 80,
+				"hint": "打开会话归档箱（批量整理 / 全文搜索 / 恢复）",
+				"hintEn": "Open Session Archive (batch archive / search / restore)"
+			}
+		],
+		"bottombar": [
+			{
+				"id": "session-vault-badge",
+				"label": "归档箱",
+				"labelEn": "Archive",
+				"icon": "📦",
+				"iconSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"3\" width=\"20\" height=\"5\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/></svg>",
+				"kind": "action",
+				"action": "session-vault:open",
+				"align": "start",
+				"order": 18,
+				"badge": "0",
+				"hint": "📦 会话归档箱：点击查看归档与回收站",
+				"hintEn": "📦 Session Archive: click to open archive & trash"
+			}
+		],
+		"topbar.primary": [
+			{
+				"id": "__view",
+				"label": "归档箱",
+				"labelEn": "Archive",
+				"icon": "📦",
+				"iconSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"3\" width=\"20\" height=\"5\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/></svg>",
+				"kind": "view",
+				"view": "plugin:session-vault",
+				"align": "end",
+				"order": 25,
+				"hint": "打开会话归档箱工作台",
+				"hintEn": "Open Session Archive workbench"
+			}
+		]
+	},
+	"homepage": "https://github.com/JSJ189/session-vault"
+}

@@ -1,0 +1,21 @@
+{
+	"id": "session-vault",
+	"name": "会话归档箱",
+	"nameEn": "Session Vault",
+	"source": "JSJ189/session-vault",
+	"author": "JSJ189",
+	"description": "跨引擎会话归档箱：把 Pi / agy / Claude / Codex / OpenCode / DSH 会话无损压缩进独立归档仓并可一键恢复；保留文件内分支树与跨文件 fork 血缘，主对话与子代理分层打包，内置 FTS5 全文检索与 Agent 只读检索，可选影子保护防误删。数据只在本机。",
+	"descriptionEn": "Cross-engine session vault: lossless gzip archiving and one-click restore for Pi, agy, Claude, Codex, OpenCode and DSH. Keeps branch trees and fork lineage, bundles main chats with subagents, ships FTS5 search and read-only agent tools, plus optional shadow delete protection.",
+	"homepage": "https://github.com/JSJ189/session-vault",
+	"icon": "📦",
+	"tags": [
+		"归档",
+		"会话",
+		"gzip",
+		"FTS5",
+		"子代理",
+		"恢复",
+		"archive",
+		"session"
+	]
+}

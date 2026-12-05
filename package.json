@@ -1,0 +1,22 @@
+{
+	"name": "pi-web-ui-plugin-session-vault",
+	"version": "1.1.0",
+	"private": true,
+	"type": "module",
+	"description": "Cross-engine lossless session archive vault with FTS5 search, branch/subagent handling, shadow delete-protection, and agent read-only tools for keel.",
+	"license": "MIT",
+	"engines": {
+		"node": ">=22.5.0"
+	},
+	"scripts": {
+		"test": "node --test tests/*.test.mjs",
+		"check:imports": "node --input-type=module -e \"import { checkPluginImports } from './sdk/import-check.mjs'; const r = checkPluginImports(process.cwd()); console.log(JSON.stringify(r, null, 2)); if (!r.ok || (r.errors && r.errors.length)) process.exit(1);\"",
+		"check": "node scripts/check-manifest.mjs"
+	},
+	"author": "JSJ189",
+	"homepage": "https://github.com/JSJ189/session-vault",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/JSJ189/session-vault.git"
+	}
+}
