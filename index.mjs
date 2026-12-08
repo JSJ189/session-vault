@@ -760,6 +760,27 @@ export default definePlugin({
 			return hint;
 		}
 
+		/**
+		 * 归档源文件被本插件删掉后，宿主的左栏/统一索引仍会留着那一行；再点「归档此会话」只会得到
+		 * 「找不到会话」。这里回查索引，把「其实已经在归档箱里」和「真的不存在」区分开。
+		 */
+		function findAlreadyArchived(hint, engine) {
+			const raw = typeof hint === "string" ? hint.trim() : "";
+			if (!raw) return null;
+			try {
+				const byPath = ctx.store?.getArchiveByOriginalPath?.(raw);
+				if (byPath) return byPath;
+				const stem = raw.replace(/\\/g, "/").split("/").pop().replace(/\.(jsonl|json)$/i, "");
+				for (const candidate of [raw, stem]) {
+					const hit = ctx.store?.getArchiveBySessionId?.(candidate, engine);
+					if (hit) return hit;
+					const anyHit = ctx.store?.getArchiveBySessionId?.(candidate);
+					if (anyHit) return anyHit;
+				}
+			} catch {}
+			return null;
+		}
+
 		async function handleArchive(body) {
 			let targets = body.targets ?? body.target ?? body.sessions;
 			if (!targets && body.pathOrId !== undefined) targets = [body.pathOrId];
@@ -776,6 +797,7 @@ export default definePlugin({
 			const archived = [];
 			const errors = [];
 			const skippedRunningItems = [];
+			const alreadyArchived = [];
 			let skippedRunning = 0;
 			let rawBytes = 0;
 			let gzBytes = 0;
@@ -815,6 +837,11 @@ export default definePlugin({
 				} else {
 					skippedRunning += (result.skippedRunning ?? []).length;
 					skippedRunningItems.push(...(result.skippedRunning ?? []));
+					const existing = result.code === "not-found" ? findAlreadyArchived(pathHint, result.engine) : null;
+					if (existing) {
+						alreadyArchived.push(existing);
+						continue;
+					}
 					errors.push({
 						target: pathHint ?? "",
 						code: result.code ?? "archive-failed",
@@ -838,6 +865,14 @@ export default definePlugin({
 					`${skippedRunning} session(s) were running or just updated and were skipped`,
 				);
 			}
+			if (alreadyArchived.length > 0) {
+				const titles = alreadyArchived.slice(0, 3).map((item) => item.title || item.sessionId).join("、");
+				notify(
+					"info",
+					`${alreadyArchived.length} 个会话已在归档箱（${titles}），源文件已归档，无需重复归档；左栏那行是宿主缓存，可用原生删除清掉`,
+					`${alreadyArchived.length} session(s) already in the vault (${titles}); only the host's stale sidebar row remains`,
+				);
+			}
 			if (errors.length > 0) {
 				notify(
 					"error",
@@ -847,6 +882,19 @@ export default definePlugin({
 			}
 
 			if (archived.length === 0) {
+				if (alreadyArchived.length > 0 && errors.length === 0) {
+					return {
+						ok: true,
+						code: "already-archived",
+						archivedCount: 0,
+						archived: [],
+						alreadyArchived,
+						results,
+						skippedRunning,
+						skippedRunningItems,
+						errors,
+					};
+				}
 				const first = errors[0] ?? { code: "archive-failed", error: "没有会话被归档" };
 				return {
 					ok: false,
@@ -854,6 +902,7 @@ export default definePlugin({
 					error: first.error,
 					archivedCount: 0,
 					archived: [],
+					alreadyArchived,
 					results,
 					skippedRunning,
 					skippedRunningItems,
@@ -864,6 +913,7 @@ export default definePlugin({
 				ok: true,
 				archivedCount: archived.length,
 				archived,
+				alreadyArchived,
 				results,
 				skippedRunning,
 				skippedRunningItems,

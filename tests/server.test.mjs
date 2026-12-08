@@ -320,6 +320,16 @@ test("HTTP routes cover meta, active, archive, items, export, subagent, restore,
 	await assert.rejects(stat(agy.filePath));
 	await assert.rejects(stat(sub.filePath));
 
+	const again = await call(env, "POST", "/api/v1/archive", {
+		body: { targets: [{ pathOrId: "conv-agy-http", engine: "agy" }, { pathOrId: mainFile }] },
+	});
+	assert.equal(again.ok, true, JSON.stringify(again));
+	assert.equal(again.archivedCount, 0);
+	assert.equal(again.code, "already-archived");
+	assert.equal(again.alreadyArchived.length, 2);
+	assert.deepEqual(new Set(again.alreadyArchived.map((item) => item.id)), new Set([archived.archived[0].id, archived.archived[1].id]));
+	assert.equal(again.errors.length, 0);
+
 	const listed = await call(env, "GET", "/api/v1/items", { query: { bucket: "vault" } });
 	assert.equal(listed.ok, true);
 	assert.equal(listed.total, 3);

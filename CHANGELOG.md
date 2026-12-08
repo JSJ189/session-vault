@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 (2026-12-09)
+
+- 修复「已归档过的会话再点归档」只报「找不到会话」：源文件由本插件删除后，宿主左栏/统一索引仍留着那行，现在会回查索引并提示「已在归档箱（标题），左栏那行是宿主缓存」，不再计入失败。
+- 接口层面区分新状态：`POST /api/v1/archive` 对已归档目标返回 `{ ok:true, code:"already-archived", alreadyArchived:[...] }`。
+
 ## 1.1.0 (2026-12-06)
 
 - 新增恢复前目录预检（`GET /api/v1/items/:id` 返回 `cwdExists`，新增 `POST /api/v1/restore/preflight` 单条/批量预检）。

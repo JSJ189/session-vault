@@ -2,7 +2,7 @@
 	"id": "session-vault",
 	"name": "会话归档箱",
 	"nameEn": "Session Vault",
-	"version": "1.1.0",
+	"version": "1.1.1",
 	"author": "JSJ189",
 	"license": "MIT",
 	"icon": "📦",

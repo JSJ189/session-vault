@@ -1,6 +1,6 @@
 {
 	"name": "pi-web-ui-plugin-session-vault",
-	"version": "1.1.0",
+	"version": "1.1.1",
 	"private": true,
 	"type": "module",
 	"description": "Cross-engine lossless session archive vault with FTS5 search, branch/subagent handling, shadow delete-protection, and agent read-only tools for keel.",
